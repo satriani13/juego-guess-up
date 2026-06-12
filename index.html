@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Guess Up: el juego de charadas y mímica. Pon el móvil en la frente y adivina la palabra con las pistas de tus amigos.">
+  <title>Guess Up · Adivina la Palabra</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🎯</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- PANTALLA: INICIO / CATEGORÍAS -->
+  <section id="screen-home" class="screen active">
+    <header class="home-header">
+      <h1 class="logo">🎯 Guess<span>Up</span></h1>
+      <p class="tagline">Pon el móvil en la frente… ¡y adivina!</p>
+    </header>
+
+    <div class="time-picker" role="group" aria-label="Duración de la ronda">
+      <span class="time-label">⏱ Tiempo:</span>
+      <button class="time-btn" data-time="60">60s</button>
+      <button class="time-btn active" data-time="90">90s</button>
+      <button class="time-btn" data-time="120">120s</button>
+    </div>
+
+    <div id="category-grid" class="category-grid"></div>
+
+    <button id="btn-how" class="link-btn">❓ Cómo se juega</button>
+  </section>
+
+  <!-- PANTALLA: CÓMO SE JUEGA -->
+  <section id="screen-how" class="screen">
+    <div class="how-card">
+      <h2>Cómo se juega</h2>
+      <ol class="how-list">
+        <li>📱 Elige una categoría y coloca el móvil en tu <strong>frente</strong>, con la pantalla hacia tus amigos.</li>
+        <li>🗣️ Ellos te dan pistas con mímica, sonidos o descripciones (¡sin decir la palabra!).</li>
+        <li>✅ Si aciertas, <strong>inclina el móvil hacia abajo</strong> (o toca la zona verde): +1 punto.</li>
+        <li>⏭️ Si quieres pasar, <strong>inclina el móvil hacia arriba</strong> (o toca la zona roja).</li>
+        <li>🏆 Cuando acabe el tiempo, verás tu puntuación y todas las palabras.</li>
+      </ol>
+      <button id="btn-how-back" class="big-btn">¡Entendido!</button>
+    </div>
+  </section>
+
+  <!-- PANTALLA: PREPARACIÓN / CUENTA ATRÁS -->
+  <section id="screen-ready" class="screen">
+    <div class="ready-content">
+      <div id="ready-cat" class="ready-cat"></div>
+      <p id="ready-msg" class="ready-msg">Coloca el móvil en la frente</p>
+      <div id="countdown" class="countdown"></div>
+    </div>
+  </section>
+
+  <!-- PANTALLA: JUEGO -->
+  <section id="screen-game" class="screen">
+    <div id="game-bg" class="game-bg">
+      <div class="game-top">
+        <span id="game-timer" class="game-timer">90</span>
+        <span id="game-score" class="game-score">✓ 0</span>
+      </div>
+      <div id="game-word" class="game-word">Palabra</div>
+      <div id="game-feedback" class="game-feedback"></div>
+      <div class="tap-zones">
+        <button id="zone-pass" class="tap-zone zone-pass" aria-label="Pasar palabra">⤴ PASO</button>
+        <button id="zone-ok" class="tap-zone zone-ok" aria-label="Palabra acertada">✓ ¡LO TENGO!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANTALLA: RESULTADOS -->
+  <section id="screen-results" class="screen">
+    <div class="results-card">
+      <h2 id="results-title">¡Tiempo!</h2>
+      <div id="results-score" class="results-score">0</div>
+      <p class="results-sub">palabras acertadas</p>
+      <ul id="results-list" class="results-list"></ul>
+      <div class="results-actions">
+        <button id="btn-replay" class="big-btn">🔁 Jugar otra vez</button>
+        <button id="btn-home" class="big-btn secondary">📋 Categorías</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="words.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
