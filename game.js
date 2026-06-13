@@ -2,16 +2,24 @@
 (() => {
   'use strict';
 
+  // ---------- Configuración por dificultad ----------
+  const DIFF_CONFIG = {
+    facil:   { label: '🟢 FÁCIL',   time: 120, pool: cat => cat.easy },
+    normal:  { label: '🟡 NORMAL',  time: 90,  pool: cat => [...cat.easy, ...cat.medium] },
+    dificil: { label: '🔴 DIFÍCIL', time: 60,  pool: cat => [...cat.medium, ...cat.hard] }
+  };
+
   // ---------- Estado ----------
   const state = {
     categoryKey: null,
+    difficulty: 'normal',
     roundTime: 90,
     timeLeft: 0,
     score: 0,
-    deck: [],          // palabras barajadas pendientes
-    history: [],       // { word, ok }
+    deck: [],
+    history: [],
     playing: false,
-    tiltReady: true,   // el móvil debe volver a vertical entre gestos
+    tiltReady: true,
     timerId: null,
     wakeLock: null
   };
@@ -32,6 +40,7 @@
     countdown: $('countdown'),
     gameBg: $('game-bg'),
     timer: $('game-timer'),
+    diffBadge: $('game-diff-badge'),
     score: $('game-score'),
     word: $('game-word'),
     feedback: $('game-feedback'),
@@ -62,28 +71,34 @@
       osc.stop(audioCtx.currentTime + dur);
     } catch (e) { /* sin sonido */ }
   }
-  const soundOk = () => { beep(660, .12, 'sine'); setTimeout(() => beep(880, .18, 'sine'), 110); };
+  const soundOk   = () => { beep(660, .12, 'sine'); setTimeout(() => beep(880, .18, 'sine'), 110); };
   const soundPass = () => beep(220, .3, 'sawtooth', .15);
   const soundTick = () => beep(1000, .06, 'square', .08);
-  const soundEnd = () => { beep(440, .25); setTimeout(() => beep(330, .25), 230); setTimeout(() => beep(220, .5), 460); };
+  const soundEnd  = () => { beep(440, .25); setTimeout(() => beep(330, .25), 230); setTimeout(() => beep(220, .5), 460); };
 
   function vibrate(pattern) {
     if (navigator.vibrate) navigator.vibrate(pattern);
   }
 
-  // ---------- Pantalla de inicio ----------
-  function buildCategoryGrid() {
-    els.grid.innerHTML = '';
-    Object.entries(CATEGORIES).forEach(([key, cat]) => {
-      const btn = document.createElement('button');
-      btn.className = 'cat-card';
-      btn.style.background = cat.color;
-      btn.innerHTML = `<span class="cat-emoji">${cat.emoji}</span>${cat.name}<span class="cat-count">${cat.words.length} palabras</span>`;
-      btn.addEventListener('click', () => startRound(key));
-      els.grid.appendChild(btn);
+  // ---------- Selector de dificultad ----------
+  function applyDifficulty(diff) {
+    state.difficulty = diff;
+    // sincronizar botones
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', b.dataset.diff === diff));
+    // sugerir tiempo por defecto para la dificultad
+    const suggestedTime = DIFF_CONFIG[diff].time;
+    state.roundTime = suggestedTime;
+    document.querySelectorAll('.time-btn').forEach(b => {
+      b.classList.toggle('active', parseInt(b.dataset.time, 10) === suggestedTime);
     });
+    buildCategoryGrid();
   }
 
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyDifficulty(btn.dataset.diff));
+  });
+
+  // ---------- Selector de tiempo ----------
   document.querySelectorAll('.time-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
@@ -97,6 +112,24 @@
   $('btn-home').addEventListener('click', () => showScreen('home'));
   $('btn-replay').addEventListener('click', () => startRound(state.categoryKey));
 
+  // ---------- Rejilla de categorías ----------
+  function getWordPool(key) {
+    return DIFF_CONFIG[state.difficulty].pool(CATEGORIES[key]);
+  }
+
+  function buildCategoryGrid() {
+    els.grid.innerHTML = '';
+    Object.entries(CATEGORIES).forEach(([key, cat]) => {
+      const count = getWordPool(key).length;
+      const btn = document.createElement('button');
+      btn.className = 'cat-card';
+      btn.style.background = cat.color;
+      btn.innerHTML = `<span class="cat-emoji">${cat.emoji}</span>${cat.name}<span class="cat-count">${count} palabras</span>`;
+      btn.addEventListener('click', () => startRound(key));
+      els.grid.appendChild(btn);
+    });
+  }
+
   // ---------- Sensores de movimiento ----------
   let motionGranted = false;
 
@@ -105,7 +138,7 @@
     try {
       if (typeof DeviceMotionEvent !== 'undefined' &&
           typeof DeviceMotionEvent.requestPermission === 'function') {
-        const res = await DeviceMotionEvent.requestPermission(); // iOS 13+
+        const res = await DeviceMotionEvent.requestPermission();
         motionGranted = (res === 'granted');
       } else {
         motionGranted = ('DeviceMotionEvent' in window);
@@ -116,11 +149,8 @@
     return motionGranted;
   }
 
-  // Con el móvil vertical en la frente, la gravedad cae sobre el eje X/Y y z≈0.
-  // Inclinar hacia abajo (pantalla al suelo) → z ≈ -9.8 → acierto.
-  // Inclinar hacia arriba (pantalla al cielo) → z ≈ +9.8 → paso.
   const TILT_TRIGGER = 6.5;
-  const TILT_RESET = 3.5;
+  const TILT_RESET   = 3.5;
 
   function onMotion(e) {
     if (!state.playing) return;
@@ -136,7 +166,7 @@
   }
   window.addEventListener('devicemotion', onMotion);
 
-  // ---------- Wake Lock (mantener pantalla encendida) ----------
+  // ---------- Wake Lock ----------
   async function keepAwake() {
     try {
       if ('wakeLock' in navigator) state.wakeLock = await navigator.wakeLock.request('screen');
@@ -158,17 +188,18 @@
 
   async function startRound(key) {
     state.categoryKey = key;
-    const cat = CATEGORIES[key];
-    state.deck = shuffle(cat.words);
+    state.deck = shuffle(getWordPool(key));
     state.history = [];
     state.score = 0;
     state.timeLeft = state.roundTime;
     state.tiltReady = true;
 
-    await requestMotion();   // gesto de usuario → válido para pedir permiso en iOS
+    await requestMotion();
     keepAwake();
 
-    els.readyCat.textContent = `${cat.emoji} ${cat.name}`;
+    const cat = CATEGORIES[key];
+    const diffLabel = DIFF_CONFIG[state.difficulty].label;
+    els.readyCat.textContent = `${cat.emoji} ${cat.name} · ${diffLabel}`;
     els.readyMsg.textContent = motionGranted
       ? 'Coloca el móvil en la frente 📱'
       : 'Sin sensor de movimiento: usa las zonas táctiles 👆';
@@ -193,6 +224,10 @@
 
   function playRound() {
     state.playing = true;
+    // badge de dificultad en la pantalla de juego
+    const diff = state.difficulty;
+    els.diffBadge.textContent = DIFF_CONFIG[diff].label;
+    els.diffBadge.className = `game-diff-badge ${diff}`;
     showScreen('game');
     updateHud();
     nextWord();
@@ -213,7 +248,7 @@
 
   function nextWord() {
     if (state.deck.length === 0) {
-      state.deck = shuffle(CATEGORIES[state.categoryKey].words); // nunca se acaba
+      state.deck = shuffle(getWordPool(state.categoryKey));
     }
     els.word.textContent = state.deck.pop();
   }
@@ -259,10 +294,13 @@
     soundEnd();
     vibrate([120, 60, 120]);
 
+    const thresholds = { facil: [8, 4], normal: [10, 5], dificil: [6, 3] };
+    const [hi, lo] = thresholds[state.difficulty];
     els.resultsScore.textContent = state.score;
-    els.resultsTitle.textContent = state.score >= 10 ? '🏆 ¡Impresionante!'
-      : state.score >= 5 ? '🎉 ¡Bien jugado!'
+    els.resultsTitle.textContent = state.score >= hi ? '🏆 ¡Impresionante!'
+      : state.score >= lo ? '🎉 ¡Bien jugado!'
       : '⏰ ¡Tiempo!';
+
     els.resultsList.innerHTML = '';
     state.history.forEach(h => {
       const li = document.createElement('li');
@@ -276,11 +314,10 @@
     showScreen('results');
   }
 
-  // Volver a bloquear pantalla encendida si la pestaña vuelve al frente en plena partida
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && state.playing) keepAwake();
   });
 
   // ---------- Init ----------
-  buildCategoryGrid();
+  applyDifficulty('normal');
 })();

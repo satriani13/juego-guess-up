@@ -18,6 +18,12 @@
       <p class="tagline">Pon el móvil en la frente… ¡y adivina!</p>
     </header>
 
+    <div class="diff-picker" role="group" aria-label="Nivel de dificultad">
+      <button class="diff-btn" data-diff="facil">🟢 Fácil</button>
+      <button class="diff-btn active" data-diff="normal">🟡 Normal</button>
+      <button class="diff-btn" data-diff="dificil">🔴 Difícil</button>
+    </div>
+
     <div class="time-picker" role="group" aria-label="Duración de la ronda">
       <span class="time-label">⏱ Tiempo:</span>
       <button class="time-btn" data-time="60">60s</button>
@@ -59,6 +65,7 @@
     <div id="game-bg" class="game-bg">
       <div class="game-top">
         <span id="game-timer" class="game-timer">90</span>
+        <span id="game-diff-badge" class="game-diff-badge"></span>
         <span id="game-score" class="game-score">✓ 0</span>
       </div>
       <div id="game-word" class="game-word">Palabra</div>

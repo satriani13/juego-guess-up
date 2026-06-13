@@ -43,12 +43,34 @@ body {
 .logo span { color: var(--accent); }
 .tagline { color: var(--text-dim); margin-top: 6px; font-size: 1rem; }
 
+/* ---------- Dificultad ---------- */
+.diff-picker {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+.diff-btn {
+  background: var(--bg-card);
+  color: var(--text-dim);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+.diff-btn[data-diff="facil"].active   { border-color: #22c55e; color: #22c55e; }
+.diff-btn[data-diff="normal"].active  { border-color: #f59e0b; color: #f59e0b; }
+.diff-btn[data-diff="dificil"].active { border-color: #ef4444; color: #ef4444; }
+
 .time-picker {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin: 14px 0 18px;
+  margin: 6px 0 18px;
 }
 .time-label { color: var(--text-dim); font-size: .95rem; }
 .time-btn {
@@ -171,6 +193,17 @@ body {
   z-index: 2;
 }
 .game-timer { color: var(--accent); }
+.game-diff-badge {
+  font-size: .85rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.08);
+  letter-spacing: .5px;
+}
+.game-diff-badge.facil   { color: #22c55e; }
+.game-diff-badge.normal  { color: #f59e0b; }
+.game-diff-badge.dificil { color: #ef4444; }
 .game-timer.low { color: var(--pass); animation: pulse .5s infinite alternate; }
 @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.18); } }
 .game-score { color: var(--ok); }
